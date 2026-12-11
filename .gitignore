@@ -1,0 +1,14 @@
+# Generated builds and caches
+/Build/
+/Targets/
+/build/
+/cmake-build-*/
+/.cache/
+CMakeUserPresets.json
+compile_commands.json
+# Local editor and OS files
+.DS_Store
+.idea/
+.vscode/
+*.user
+*.swp
