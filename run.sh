@@ -19,6 +19,7 @@ CONFIG="Debug"
 BUILD=true
 LAUNCH=true
 CLEAN=false
+OFFLINE=false
 DEPENDENCY="auto"
 
 # ---------------------------------------------------------
@@ -43,6 +44,7 @@ Options:
   --no-build    Launch without building
   --build-only  Build without launching
   --clean       Clean and rebuild selected configuration
+  --offline     Build using previously cached dependencies
   --local       Use local LevyeKit integration checkout
   --remote      Use pinned remote LevyeKit dependency
   -h, --help    Display this help
@@ -58,7 +60,15 @@ Build directories:
   Build/EditorDebug
   Build/EditorRelease
 
+Offline mode:
+  Requires a previously configured build directory.
+  Cannot be combined with --clean or --no-build.
+  Disables FetchContent downloads and updates.
+
 Examples:
+  ./run.sh --offline
+  ./run.sh --offline --build-only
+  ./run.sh --release --offline --build-only
   ./run.sh
   ./run.sh --release
   ./run.sh --local --build-only
@@ -88,6 +98,9 @@ while [[ $# -gt 0 ]]; do
         --clean)
             CLEAN=true
             ;;
+        --offline)
+            OFFLINE=true
+            ;;
         --local)
             DEPENDENCY="local"
             ;;
@@ -112,6 +125,14 @@ fi
 
 if [[ "$BUILD" == false && "$LAUNCH" == false ]]; then
     fail "Nothing to do."
+fi
+
+if [[ "$OFFLINE" == true && "$CLEAN" == true ]]; then
+    fail "--offline cannot be combined with --clean."
+fi
+
+if [[ "$OFFLINE" == true && "$BUILD" == false ]]; then
+    fail "--offline requires a build. Use --no-build to launch an existing editor."
 fi
 
 # ---------------------------------------------------------
@@ -204,6 +225,37 @@ if [[ -f "$CACHE_FILE" && "$CLEAN" == false ]]; then
 fi
 
 # ---------------------------------------------------------
+# Offline validation
+# ---------------------------------------------------------
+
+if [[ "$OFFLINE" == true ]]; then
+    [[ -f "$CACHE_FILE" ]] ||
+        fail "Offline build unavailable. Run an online build first."
+
+    REQUIRED_DEPENDENCIES=(
+        imgui:imgui.cpp
+        rlimgui:rlImGui.cpp
+        tomlplusplus:CMakeLists.txt
+        yaml_cpp:CMakeLists.txt
+        nativefiledialog:CMakeLists.txt
+    )
+
+    if [[ "$DEPENDENCY" == "remote" ]]; then
+        REQUIRED_DEPENDENCIES+=(levyekit:CMakeLists.txt)
+    fi
+
+    for entry in "${REQUIRED_DEPENDENCIES[@]}"; do
+        dependency="${entry%%:*}"
+        required_file="${entry#*:}"
+        SOURCE_DIR="$BUILD_DIR/_deps/${dependency}-src"
+        [[ -f "$SOURCE_DIR/$required_file" ]] ||
+            fail "Offline dependency missing: $dependency. Run an online build first."
+    done
+
+    echo "[Forge] Offline dependency preflight passed."
+fi
+
+# ---------------------------------------------------------
 # CMake configuration
 # ---------------------------------------------------------
 
@@ -213,6 +265,18 @@ CMAKE_ARGS=(
     "-DCMAKE_BUILD_TYPE=$CONFIG"
     "-DFORGE_LEVYEKIT_ROOT=$DEPENDENCY_ROOT"
 )
+
+if [[ "$OFFLINE" == true ]]; then
+    CMAKE_ARGS+=(
+        "-DFETCHCONTENT_FULLY_DISCONNECTED=ON"
+        "-DFETCHCONTENT_UPDATES_DISCONNECTED=ON"
+    )
+else
+    CMAKE_ARGS+=(
+        "-DFETCHCONTENT_FULLY_DISCONNECTED=OFF"
+        "-DFETCHCONTENT_UPDATES_DISCONNECTED=OFF"
+    )
+fi
 
 # ---------------------------------------------------------
 # Summary
@@ -236,6 +300,7 @@ fi
 echo " Build         : $BUILD"
 echo " Launch        : $LAUNCH"
 echo " Clean         : $CLEAN"
+echo " Offline       : $OFFLINE"
 echo "======================================"
 echo
 

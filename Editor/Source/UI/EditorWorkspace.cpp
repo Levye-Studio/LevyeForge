@@ -14,11 +14,14 @@ void EditorWorkspace::BuildDefaultLayout(unsigned int dockspaceId, float width,
 
   ImGui::DockBuilderRemoveNode(dockspaceId);
 
-  ImGui::DockBuilderAddNode(dockspaceId,
-                            ImGuiDockNodeFlags_DockSpace |
-                                ImGuiDockNodeFlags_PassthruCentralNode |
-                                ImGuiDockNodeFlags_NoWindowMenuButton |
-                                ImGuiDockNodeFlags_NoCloseButton);
+  ImGui::DockBuilderAddNode(
+      dockspaceId,
+      static_cast<ImGuiDockNodeFlags>(ImGuiDockNodeFlags_DockSpace) |
+          static_cast<ImGuiDockNodeFlags>(
+              ImGuiDockNodeFlags_PassthruCentralNode) |
+          static_cast<ImGuiDockNodeFlags>(
+              ImGuiDockNodeFlags_NoWindowMenuButton) |
+          static_cast<ImGuiDockNodeFlags>(ImGuiDockNodeFlags_NoCloseButton));
 
   ImGui::DockBuilderSetNodeSize(dockspaceId, ImVec2(width, height));
 
@@ -84,9 +87,10 @@ void EditorWorkspace::Draw(bool resetRequested) {
     BuildDefaultLayout(dockspaceId, size.x, size.y);
   }
 
-  constexpr ImGuiDockNodeFlags dockspaceFlags =
-      ImGuiDockNodeFlags_PassthruCentralNode |
-      ImGuiDockNodeFlags_NoWindowMenuButton | ImGuiDockNodeFlags_NoCloseButton;
+  const ImGuiDockNodeFlags dockspaceFlags =
+      static_cast<ImGuiDockNodeFlags>(ImGuiDockNodeFlags_PassthruCentralNode) |
+      static_cast<ImGuiDockNodeFlags>(ImGuiDockNodeFlags_NoWindowMenuButton) |
+      static_cast<ImGuiDockNodeFlags>(ImGuiDockNodeFlags_NoCloseButton);
 
   ImGui::DockSpace(dockspaceId, ImVec2(0.0f, 0.0f), dockspaceFlags);
 
