@@ -110,7 +110,24 @@ void DiagnosticsPanel::DrawEditor(const EditorState &state) {
   ImGui::Text("Active tool: %s", Toolbar::GetToolName(state.activeTool));
 
   ImGui::TextUnformatted("Mode: Edit");
-  ImGui::TextDisabled("No project open");
+
+  if (state.project.IsOpen()) {
+    ImGui::TextUnformatted("Project: Open");
+
+    ImGui::Text("Name: %s", state.project.name.c_str());
+
+    ImGui::Text("Target: %s", state.project.target.c_str());
+
+    ImGui::Text("Platform: %s", state.project.defaultPlatform.c_str());
+
+    ImGui::TextWrapped("Root: %s",
+                       state.project.rootDirectory.string().c_str());
+
+    ImGui::TextWrapped("Assets: %s",
+                       state.project.assetDirectory.string().c_str());
+  } else {
+    ImGui::TextUnformatted("Project: Closed");
+  }
 
   ImGui::Separator();
 

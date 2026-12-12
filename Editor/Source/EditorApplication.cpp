@@ -1,5 +1,6 @@
 #include "EditorApplication.hpp"
 #include "Panels/DiagnosticsPanel.hpp"
+#include "Panels/OpenProjectDialog.hpp"
 #include "Panels/PreferencesPanel.hpp"
 #include "Panels/SceneViewPanel.hpp"
 #include "Settings/EditorSettings.hpp"
@@ -29,7 +30,7 @@ void EditorApplication::OnLoad(EditorState &state) {
 
 void EditorApplication::OnBeforeReload(EditorState &state) {
   SceneViewPanel::CancelNavigation(state);
-
+  state.openProjectDialog.requested = false;
   Levye::Log::Info("Forge preparing for reloads. ");
 }
 
@@ -50,6 +51,14 @@ void EditorApplication::OnUpdate(EditorState &state, float deltaTime) {
   if (!IsWindowFocused() || IsWindowMinimized()) {
 
     SceneViewPanel::CancelNavigation(state);
+  }
+
+  if (state.openProjectDialog.requested && IsWindowFocused() &&
+      !IsWindowMinimized()) {
+
+    SceneViewPanel::CancelNavigation(state);
+
+    Forge::OpenProjectDialog::ProcessRequest(state.openProjectDialog);
   }
 }
 
@@ -78,6 +87,8 @@ void EditorApplication::OnDraw(EditorState &state) {
 
   DiagnosticsPanel::Draw(state);
   PreferencesPanel::Draw(state);
+
+  Forge::OpenProjectDialog::Draw(state.openProjectDialog);
 }
 
 void EditorApplication::OnShutdown(EditorState &state) {

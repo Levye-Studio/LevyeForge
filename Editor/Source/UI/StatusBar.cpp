@@ -44,7 +44,12 @@ void StatusBar::Draw(const EditorState &state) {
     ImGui::TextDisabled("|");
 
     ImGui::SameLine();
-    ImGui::TextDisabled("No project open");
+
+    if (state.project.IsOpen()) {
+      ImGui::Text("Project: %s", state.project.name.c_str());
+    } else {
+      ImGui::TextUnformatted("No project open");
+    }
 
     char performance[128];
 

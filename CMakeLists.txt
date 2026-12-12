@@ -7,6 +7,10 @@ project(
     LANGUAGES C CXX
 )
 
+if(APPLE)
+    enable_language(OBJC)
+endif()
+
 # ---------------------------------------------------------
 # Compiler configuration
 # ---------------------------------------------------------
@@ -80,6 +84,37 @@ else()
 endif()
 
 # ---------------------------------------------------------
+# Editor dependencies — Native File Dialog Extended
+# ---------------------------------------------------------
+
+include(FetchContent)
+
+set(
+    FORGE_NFD_COMMIT
+    "65b2f070a0fcfee0d453a64e770a217ab0b6ff4f"
+)
+
+set(NFD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(NFD_BUILD_SDL2_TESTS OFF CACHE BOOL "" FORCE)
+set(NFD_INSTALL OFF CACHE BOOL "" FORCE)
+
+FetchContent_Declare(
+    nativefiledialog
+    GIT_REPOSITORY
+        https://github.com/btzy/nativefiledialog-extended.git
+    GIT_TAG
+        ${FORGE_NFD_COMMIT}
+)
+
+FetchContent_MakeAvailable(nativefiledialog)
+
+set_target_properties(
+    nfd
+    PROPERTIES
+        POSITION_INDEPENDENT_CODE ON
+)
+
+# ---------------------------------------------------------
 # Dependency validation
 # ---------------------------------------------------------
 
@@ -87,6 +122,7 @@ foreach(required_target
     LevyeKit
     raylib
     LevyeDearImGui
+    nfd
 )
 
     if(NOT TARGET ${required_target})
@@ -113,6 +149,23 @@ set(
 )
 
 # ---------------------------------------------------------
+# Native File Dialog output configuration
+# ---------------------------------------------------------
+
+set_target_properties(
+    nfd
+    PROPERTIES
+        LIBRARY_OUTPUT_DIRECTORY
+            "${FORGE_OUTPUT_DIR}/lib"
+
+        ARCHIVE_OUTPUT_DIRECTORY
+            "${FORGE_OUTPUT_DIR}/lib"
+
+        RUNTIME_OUTPUT_DIRECTORY
+            "${FORGE_OUTPUT_DIR}/bin"
+)
+
+# ---------------------------------------------------------
 # Configuration summary
 # ---------------------------------------------------------
 
@@ -127,6 +180,8 @@ message(STATUS "Serialization: ${LEVYE_WITH_SERIALIZATION}")
 message(STATUS "Animation:     ${LEVYE_WITH_ANIMATION}")
 message(STATUS "Physics:       ${LEVYE_WITH_PHYSICS}")
 message(STATUS "Output:        ${FORGE_OUTPUT_DIR}")
+message(STATUS "File dialogs:  NFD Extended")
+message(STATUS "NFD revision:  ${FORGE_NFD_COMMIT}")
 message(STATUS "=================================")
 message(STATUS "")
 
@@ -172,8 +227,12 @@ add_library(
         Editor/Source/Panels/DiagnosticsPanel.cpp
         Editor/Source/Panels/PreferencesPanel.cpp
         Editor/Source/Panels/SceneViewPanel.cpp
+        Editor/Source/Panels/OpenProjectDialog.cpp
 
         Editor/Source/Settings/EditorSettings.cpp
+
+        Editor/Source/Project/ProjectManager.cpp
+        Editor/Source/Project/ProjectPaths.cpp
 
         Editor/Source/Viewport/SceneViewport.cpp
         Editor/Source/Viewport/EditorCamera.cpp
@@ -183,6 +242,8 @@ add_library(
         Editor/Source/Viewport/ViewportOverlay.cpp
         Editor/Source/Viewport/OrientationGizmo.cpp
         Editor/Source/Viewport/ViewportStatusBar.cpp
+
+        Editor/Source/Platform/FileDialog.cpp
 )
 
 target_include_directories(
@@ -197,6 +258,7 @@ target_link_libraries(
     PRIVATE
         raylib
         LevyeDearImGui
+        nfd
 )
 
 target_compile_definitions(
@@ -222,3 +284,70 @@ add_dependencies(
     ForgeEditor
     ForgeEditorModule
 )
+
+# ---------------------------------------------------------
+# Forge tests
+# ---------------------------------------------------------
+
+option(
+    FORGE_BUILD_TESTS
+    "Build Levye Forge tests"
+    ON
+)
+
+if(FORGE_BUILD_TESTS)
+
+    enable_testing()
+
+    add_executable(
+        ForgeProjectContextTests
+        Tests/Project/ProjectContextTests.cpp
+    )
+
+    target_include_directories(
+        ForgeProjectContextTests
+        PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/Editor/Source"
+    )
+
+    add_test(
+        NAME Forge.ProjectContext
+        COMMAND ForgeProjectContextTests
+    )
+
+    add_executable(
+        ForgeProjectPathsTests
+        Tests/Project/ProjectPathsTests.cpp
+        Editor/Source/Project/ProjectPaths.cpp
+    )
+
+    target_include_directories(
+        ForgeProjectPathsTests
+        PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/Editor/Source"
+    )
+
+    add_test(
+        NAME Forge.ProjectPaths
+        COMMAND ForgeProjectPathsTests
+    )
+
+    add_executable(
+        ForgeFileDialogSmokeTest
+        Tests/Platform/FileDialogSmokeTest.cpp
+        Editor/Source/Platform/FileDialog.cpp
+    )
+
+    target_include_directories(
+        ForgeFileDialogSmokeTest
+        PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/Editor/Source"
+    )
+
+    target_link_libraries(
+        ForgeFileDialogSmokeTest
+        PRIVATE
+            nfd
+    )
+
+endif()

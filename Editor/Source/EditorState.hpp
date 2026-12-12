@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+#include "Panels/OpenProjectDialog.hpp"
+#include "Project/ProjectContext.hpp"
 #include "Settings/EditorSettings.hpp"
 #include "Viewport/EditorCamera.hpp"
 #include "Viewport/SceneViewport.hpp"
@@ -25,6 +27,10 @@ struct EditorState {
   ViewportState viewport{};
 
   EditorCameraState editorCamera{};
+
+  ProjectContext project{};
+
+  Forge::OpenProjectDialogState openProjectDialog{};
 
   bool settingsLoaded = false;
   bool showPreferences = false;

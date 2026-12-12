@@ -1,4 +1,5 @@
 #include "SceneViewPanel.hpp"
+#include "OpenProjectDialog.hpp"
 
 #include "../Viewport/EditorCamera.hpp"
 #include "../Viewport/SceneViewport.hpp"
@@ -302,6 +303,12 @@ void SceneViewPanel::HandleCameraInput(EditorState &state) {
   ImGuiIO &io = ImGui::GetIO();
 
   auto &camera = state.editorCamera;
+
+  if (OpenProjectDialog::IsBlockingInput(state.openProjectDialog)) {
+
+    CancelNavigation(state);
+    return;
+  }
 
   const bool inputBlocked =
       !IsWindowFocused() || IsWindowMinimized() || !state.viewportFocused ||

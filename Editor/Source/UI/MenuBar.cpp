@@ -1,6 +1,8 @@
 
 #include "MenuBar.hpp"
+#include "../Panels/OpenProjectDialog.hpp"
 #include "../Panels/SceneViewPanel.hpp"
+#include "../Project/ProjectManager.hpp"
 
 #include <Levye/LevyeKit.hpp>
 #include <imgui.h>
@@ -28,8 +30,13 @@ void MenuBar::DrawFileMenu(EditorState &state) {
   }
 
   ImGui::MenuItem("New Project", nullptr, false, false);
-  ImGui::MenuItem("Open Project", nullptr, false, false);
-
+  if (ImGui::MenuItem("Open Project...")) {
+    Forge::OpenProjectDialog::Request(state.openProjectDialog);
+  }
+  if (ImGui::MenuItem("Close Project", nullptr, false,
+                      Forge::ProjectManager::HasOpenProject(state.project))) {
+    Forge::ProjectManager::Close(state.project);
+  }
   ImGui::Separator();
 
   ImGui::MenuItem("New Scene", nullptr, false, false);
