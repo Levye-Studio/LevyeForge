@@ -13,7 +13,13 @@ void PreferencesPanel::Draw(EditorState &state) {
 
   ImGui::SetNextWindowSize(ImVec2(480.0f, 420.0f), ImGuiCond_FirstUseEver);
 
-  if (ImGui::Begin("Preferences", &state.showPreferences)) {
+  ImGuiWindowFlags flags = ImGuiWindowFlags_None;
+
+#if defined(LEVYE_WITH_IMGUI_DOCKING)
+  flags |= ImGuiWindowFlags_NoDocking;
+#endif
+
+  if (ImGui::Begin("Preferences", &state.showPreferences, flags)) {
     DrawAppearance(state);
 
     ImGui::Spacing();

@@ -1,8 +1,8 @@
 #include "FileDialog.hpp"
 
-#include <nfd.h>
-
 #include <memory>
+#include <nfd.h>
+#include <string>
 
 namespace Forge {
 
@@ -81,8 +81,10 @@ FileDialogResult MakeResult(nfdresult_t result, nfdu8char_t *rawPath) {
       return MakeError("Native dialog returned an empty path.");
     }
 
-    return {
-        FileDialogStatus::Selected, std::filesystem::u8path(path.get()), {}};
+    return {FileDialogStatus::Selected,
+            std::filesystem::path(
+                std::u8string(reinterpret_cast<const char8_t *>(path.get()))),
+            {}};
   }
 
   if (result == NFD_CANCEL) {

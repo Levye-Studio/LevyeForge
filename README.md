@@ -49,6 +49,7 @@
     </li>
     <li><a href="#usage">Usage</a>
       <ul>
+        <li><a href="#editor-workspace">Editor Workspace</a></li>
         <li><a href="#viewport-controls">Viewport Controls</a></li>
         <li><a href="#project-selection">Project Selection</a></li>
         <li><a href="#editor-preferences">Editor Preferences</a></li>
@@ -73,13 +74,13 @@ Forge aims to provide a visual game creation environment while keeping projects 
 
 > LevyeKit provides the technology. Levye Forge provides the game creation environment.
 
-**Development status:** v0.1.0-dev — Editor Foundation. The editor and viewport are functional, and native project selection is implemented. Scene authoring, project activation and game execution from the editor are not yet available.
+**Development status:** v0.1.0-dev — Editor Foundation. The dockable editor workspace and viewport are functional, and native project selection is implemented. Scene authoring, project activation and game execution from the editor are not yet available.
 
 ### Editor Preview
 
 [![Levye Forge editor screenshot][product-screenshot]](images/screenshot.png)
 
-The current editor includes a 3D preview viewport, perspective camera, ground grid, orientation indicator, editor toolbar, diagnostics, persistent preferences and native file dialogs. The preview primitives are diagnostic geometry, not an editable game scene.
+The current editor includes a customizable dockable workspace, persistent panel layouts, a 3D preview viewport, perspective camera, ground grid, orientation indicator, editor toolbar, diagnostics, persistent preferences and native file dialogs. The preview primitives are diagnostic geometry, not an editable game scene.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -87,7 +88,7 @@ The current editor includes a 3D preview viewport, perspective camera, ground gr
 
 - [![C++][C++-shield]][C++-url] (C++20)
 - [CMake](https://cmake.org/)
-- [LevyeKit](https://github.com/Levye-Studio/LevyeKit) v0.6.0
+- [LevyeKit](https://github.com/Levye-Studio/LevyeKit) v0.6.1-rc.1
 - [raylib](https://github.com/raysan5/raylib) — through LevyeKit
 - [Dear ImGui](https://github.com/ocornut/imgui) and [rlImGui](https://github.com/raylib-extras/rlImGui) — through LevyeKit
 - [Native File Dialog Extended](https://github.com/btzy/nativefiledialog-extended) v1.4.1
@@ -129,7 +130,7 @@ cd LevyeForge
 ./run.sh
 ```
 
-The launcher uses a local LevyeKit checkout at `~/Projects/LevyeKit` when available, otherwise it fetches the pinned revision. To explicitly use the pinned remote dependency:
+The launcher uses a local LevyeKit checkout at `~/Projects/LevyeKit-Integration` when available, otherwise it fetches the pinned revision. To explicitly use the pinned remote dependency:
 
 ```sh
 ./run.sh --remote
@@ -141,9 +142,9 @@ To use a compatible local checkout at another location:
 FORGE_LEVYEKIT_ROOT=/path/to/LevyeKit ./run.sh --local
 ```
 
-The tested LevyeKit revision is `de2ac26d499b9a1fd485314a8589750417a159aa` (v0.6.0).
+The tested LevyeKit revision is `46b382bb846b5e6729ff740fad3123988b175499` (v0.6.1-rc.1).
 
-> **Known build limitation:** The current ImGui integration can trigger a font initialization assertion on macOS. A temporary local dependency workaround was used during development. Clean-build reproducibility and the remote dependency workflow remain unverified pending upstream improvements.
+> **Build status:** Clean local Debug builds have been validated on macOS ARM64 with the pinned docking-enabled Dear ImGui integration and no local dependency patches. LevyeKit is currently a pre-release dependency. Remote fetching, offline reproducibility, Release builds and Windows/Linux validation remain outstanding.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -154,11 +155,14 @@ The tested LevyeKit revision is `de2ac26d499b9a1fd485314a8589750417a159aa` (v0.6
 
 - `Editor/Source/` — editor application, UI, panels, viewport, project tools and platform dialogs.
 - `Tests/` — automated project tests and interactive dialog smoke testing.
-- `Docs/` — development documentation.
 - `images/` — repository logo and screenshots.
 - `Build/` — generated CMake build files.
 - `Targets/` — generated executables and libraries.
 - `Config/` — local editor preferences and ImGui layout.
+
+### Editor Workspace
+
+Scene View and Diagnostics can be docked, resized, grouped into tabs or undocked. Layouts persist across restarts. Choose **View → Reset Workspace Layout** to restore the default 74/26 split and reopen both panels without resetting the camera. Preferences, the toolbar and status bar do not participate in docking. **Help → ImGui Demo** opens the development widget reference.
 
 ### Viewport Controls
 
@@ -197,13 +201,15 @@ Use **Edit → Preferences** to configure grid visibility, diagnostics, camera m
 ./run.sh --no-build       # Launch an existing build
 ```
 
+Debug builds use `Build/EditorDebug` and `Targets/EditorDebug`; Release builds use `Build/EditorRelease` and `Targets/EditorRelease`. Use `--clean` to rebuild the selected configuration or switch between local and remote dependencies. `--release` selects Release, which is not yet validated. An explicit `FORGE_LEVYEKIT_ROOT` overrides the default local checkout. The runner checks cached dependency paths but does not enforce the local checkout revision.
+
 Compatible editor module changes can be hot-reloaded while Forge is running. Changes to the host or persistent editor state layout require a full restart.
 
 Run the automated project tests:
 
 ```sh
-cmake --build Build/Debug --target ForgeProjectContextTests ForgeProjectPathsTests
-ctest --test-dir Build/Debug --output-on-failure
+cmake --build Build/EditorDebug --target ForgeProjectContextTests ForgeProjectPathsTests
+ctest --test-dir Build/EditorDebug --output-on-failure
 ```
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -218,11 +224,13 @@ ctest --test-dir Build/Debug --output-on-failure
 - [x] 3D preview viewport and camera navigation
 - [x] Persistent editor preferences and compatible module hot reload
 - [x] Native file dialogs and project selection foundation
-- [ ] Dockable editor workspace and log console
+- [x] Dockable editor workspace, persistent layouts and workspace reset
+- [x] Dear ImGui Demo integration
+- [ ] Editor log console
 - [ ] Project inspection, activation and recent projects
 - [ ] Project creation and module management
 - [ ] Build, run and export integration
-- [ ] Clean-build reproducibility and cross-platform validation
+- [ ] Remote and offline build reproducibility, Release and cross-platform validation
 
 ### Future Development
 

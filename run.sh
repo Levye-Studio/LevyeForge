@@ -9,7 +9,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-LOCAL_LEVYEKIT="${FORGE_LEVYEKIT_ROOT:-$HOME/Projects/LevyeKit}"
+LOCAL_LEVYEKIT="${FORGE_LEVYEKIT_ROOT:-$HOME/Projects/LevyeKit-Integration}"
 
 # ---------------------------------------------------------
 # Defaults
@@ -22,8 +22,13 @@ CLEAN=false
 DEPENDENCY="auto"
 
 # ---------------------------------------------------------
-# Help
+# Utilities
 # ---------------------------------------------------------
+
+fail() {
+    echo "[Forge] $*" >&2
+    exit 1
+}
 
 show_help() {
     cat <<EOF
@@ -38,13 +43,20 @@ Options:
   --no-build    Launch without building
   --build-only  Build without launching
   --clean       Clean and rebuild selected configuration
-  --local       Use local LevyeKit checkout
+  --local       Use local LevyeKit integration checkout
   --remote      Use pinned remote LevyeKit dependency
   -h, --help    Display this help
 
 Environment:
   FORGE_LEVYEKIT_ROOT
       Override the local LevyeKit checkout path.
+
+Default local dependency:
+  ~/Projects/LevyeKit-Integration
+
+Build directories:
+  Build/EditorDebug
+  Build/EditorRelease
 
 Examples:
   ./run.sh
@@ -87,8 +99,7 @@ while [[ $# -gt 0 ]]; do
             exit 0
             ;;
         *)
-            echo "[Forge] Unknown option: $1" >&2
-            exit 1
+            fail "Unknown option: $1"
             ;;
     esac
 
@@ -96,23 +107,43 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ "$BUILD" == false && "$CLEAN" == true ]]; then
-    echo "[Forge] --clean cannot be combined with --no-build." >&2
-    exit 1
+    fail "--clean cannot be combined with --no-build."
 fi
 
 if [[ "$BUILD" == false && "$LAUNCH" == false ]]; then
-    echo "[Forge] Nothing to do." >&2
-    exit 1
+    fail "Nothing to do."
 fi
 
 # ---------------------------------------------------------
 # Build paths
 # ---------------------------------------------------------
 
-BUILD_DIR="$ROOT_DIR/Build/$CONFIG"
-TARGET_DIR="$ROOT_DIR/Targets/$CONFIG"
+BUILD_NAME="Editor${CONFIG}"
+
+BUILD_DIR="$ROOT_DIR/Build/$BUILD_NAME"
+TARGET_DIR="$ROOT_DIR/Targets/$BUILD_NAME"
 
 EXECUTABLE="$TARGET_DIR/bin/ForgeEditor"
+CACHE_FILE="$BUILD_DIR/CMakeCache.txt"
+
+# ---------------------------------------------------------
+# Launch-only workflow
+# ---------------------------------------------------------
+
+if [[ "$BUILD" == false ]]; then
+    if [[ "$DEPENDENCY" != "auto" ]]; then
+        fail "--local and --remote require a build."
+    fi
+
+    if [[ ! -x "$EXECUTABLE" ]]; then
+        fail "Executable not found: $EXECUTABLE"
+    fi
+
+    echo "[Forge] Launching existing $BUILD_NAME build..."
+
+    cd "$ROOT_DIR"
+    exec "$EXECUTABLE"
+fi
 
 # ---------------------------------------------------------
 # Dependency selection
@@ -121,32 +152,67 @@ EXECUTABLE="$TARGET_DIR/bin/ForgeEditor"
 if [[ "$DEPENDENCY" == "auto" ]]; then
     if [[ -f "$LOCAL_LEVYEKIT/CMakeLists.txt" ]]; then
         DEPENDENCY="local"
+    elif [[ -n "${FORGE_LEVYEKIT_ROOT:-}" ]]; then
+        fail "Invalid FORGE_LEVYEKIT_ROOT: $LOCAL_LEVYEKIT"
     else
         DEPENDENCY="remote"
     fi
 fi
 
+DEPENDENCY_ROOT=""
+DEPENDENCY_COMMIT=""
+
+if [[ "$DEPENDENCY" == "local" ]]; then
+    if [[ ! -f "$LOCAL_LEVYEKIT/CMakeLists.txt" ]]; then
+        fail "Local LevyeKit checkout not found: $LOCAL_LEVYEKIT"
+    fi
+
+    DEPENDENCY_ROOT="$(cd "$LOCAL_LEVYEKIT" && pwd -P)"
+
+    if ! DEPENDENCY_COMMIT="$(
+        git -C "$DEPENDENCY_ROOT" rev-parse HEAD 2>/dev/null
+    )"; then
+        DEPENDENCY_COMMIT="unknown"
+    fi
+fi
+
+# ---------------------------------------------------------
+# Existing cache validation
+# ---------------------------------------------------------
+
+if [[ -f "$CACHE_FILE" && "$CLEAN" == false ]]; then
+
+    CACHED_ROOT="$(
+        sed -n 's/^FORGE_LEVYEKIT_ROOT:PATH=//p' "$CACHE_FILE"
+    )"
+
+    CACHED_CONFIG="$(
+        sed -n 's/^CMAKE_BUILD_TYPE:STRING=//p' "$CACHE_FILE"
+    )"
+
+    if [[ "$CACHED_ROOT" != "$DEPENDENCY_ROOT" ]]; then
+        echo "[Forge] Dependency configuration changed." >&2
+        echo "        Previous: ${CACHED_ROOT:-remote}" >&2
+        echo "        Selected: ${DEPENDENCY_ROOT:-remote}" >&2
+
+        fail "Run again with --clean to switch dependencies."
+    fi
+
+    if [[ "$CACHED_CONFIG" != "$CONFIG" ]]; then
+        fail "Build configuration changed. Run again with --clean."
+    fi
+fi
+
+# ---------------------------------------------------------
+# CMake configuration
+# ---------------------------------------------------------
+
 CMAKE_ARGS=(
     -S "$ROOT_DIR"
     -B "$BUILD_DIR"
     "-DCMAKE_BUILD_TYPE=$CONFIG"
+    "-DFORGE_LEVYEKIT_ROOT=$DEPENDENCY_ROOT"
 )
-
-if [[ "$DEPENDENCY" == "local" ]]; then
-    if [[ ! -f "$LOCAL_LEVYEKIT/CMakeLists.txt" ]]; then
-        echo "[Forge] Local LevyeKit checkout not found:" >&2
-        echo "        $LOCAL_LEVYEKIT" >&2
-        exit 1
-    fi
-
-    CMAKE_ARGS+=(
-        "-DFORGE_LEVYEKIT_ROOT=$LOCAL_LEVYEKIT"
-    )
-else
-    CMAKE_ARGS+=(
-        "-DFORGE_LEVYEKIT_ROOT="
-    )
-fi
 
 # ---------------------------------------------------------
 # Summary
@@ -157,9 +223,19 @@ echo "======================================"
 echo " Levye Forge — Development Runner"
 echo "======================================"
 echo " Configuration : $CONFIG"
+echo " Build name    : $BUILD_NAME"
 echo " Dependency    : $DEPENDENCY"
+
+if [[ "$DEPENDENCY" == "local" ]]; then
+    echo " LevyeKit root : $DEPENDENCY_ROOT"
+    echo " LevyeKit HEAD : $DEPENDENCY_COMMIT"
+else
+    echo " LevyeKit      : CMake pinned revision"
+fi
+
 echo " Build         : $BUILD"
 echo " Launch        : $LAUNCH"
+echo " Clean         : $CLEAN"
 echo "======================================"
 echo
 
@@ -168,7 +244,7 @@ echo
 # ---------------------------------------------------------
 
 if [[ "$CLEAN" == true ]]; then
-    echo "[Forge] Cleaning $CONFIG..."
+    echo "[Forge] Cleaning $BUILD_NAME..."
 
     rm -rf -- "$BUILD_DIR"
     rm -rf -- "$TARGET_DIR"
@@ -178,20 +254,18 @@ fi
 # Configure and build
 # ---------------------------------------------------------
 
-if [[ "$BUILD" == true ]]; then
-    echo "[Forge] Configuring..."
+echo "[Forge] Configuring..."
 
-    cmake "${CMAKE_ARGS[@]}"
+cmake "${CMAKE_ARGS[@]}"
 
-    echo "[Forge] Building..."
+echo "[Forge] Building..."
 
-    cmake --build "$BUILD_DIR" \
-        --config "$CONFIG" \
-        --target ForgeEditor \
-        --parallel
+cmake --build "$BUILD_DIR" \
+    --config "$CONFIG" \
+    --target ForgeEditor \
+    --parallel
 
-    echo "[Forge] Build complete."
-fi
+echo "[Forge] Build complete."
 
 # ---------------------------------------------------------
 # Launch
@@ -199,9 +273,7 @@ fi
 
 if [[ "$LAUNCH" == true ]]; then
     if [[ ! -x "$EXECUTABLE" ]]; then
-        echo "[Forge] Executable not found:" >&2
-        echo "        $EXECUTABLE" >&2
-        exit 1
+        fail "Executable not found: $EXECUTABLE"
     fi
 
     echo "[Forge] Launching Levye Forge..."

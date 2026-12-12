@@ -32,6 +32,8 @@ struct EditorState {
 
   Forge::OpenProjectDialogState openProjectDialog{};
 
+  bool showImGuiDemo = false;
+
   bool settingsLoaded = false;
   bool showPreferences = false;
 
@@ -39,6 +41,8 @@ struct EditorState {
 
   bool viewportHovered = false;
   bool viewportFocused = false;
+
+  bool resetWorkspaceRequested = false;
 
   float viewportWidth = 0.0f;
   float viewportHeight = 0.0f;

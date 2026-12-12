@@ -5,6 +5,7 @@
 #include "Panels/SceneViewPanel.hpp"
 #include "Settings/EditorSettings.hpp"
 #include "UI/EditorTheme.hpp"
+#include "UI/EditorWorkspace.hpp"
 #include "UI/MenuBar.hpp"
 #include "UI/StatusBar.hpp"
 #include "UI/Toolbar.hpp"
@@ -83,12 +84,33 @@ void EditorApplication::OnDraw(EditorState &state) {
   Toolbar::Draw(state);
   StatusBar::Draw(state);
 
+  const bool resetWorkspace = state.resetWorkspaceRequested;
+
+  if (resetWorkspace) {
+    SceneViewPanel::CancelNavigation(state);
+
+    state.showSceneView = true;
+    state.settings.showDiagnostics = true;
+  }
+
+  EditorWorkspace::Draw(resetWorkspace);
+
+  state.resetWorkspaceRequested = false;
+
   SceneViewPanel::Draw(state);
 
   DiagnosticsPanel::Draw(state);
   PreferencesPanel::Draw(state);
 
-  Forge::OpenProjectDialog::Draw(state.openProjectDialog);
+  OpenProjectDialog::Draw(state.openProjectDialog);
+
+#if defined(LEVYE_WITH_IMGUI_DEMO)
+
+  if (state.showImGuiDemo) {
+    ImGui::ShowDemoWindow(&state.showImGuiDemo);
+  }
+
+#endif
 }
 
 void EditorApplication::OnShutdown(EditorState &state) {

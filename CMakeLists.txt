@@ -36,13 +36,16 @@ set(
 
 set(
     FORGE_LEVYEKIT_COMMIT
-    "de2ac26d499b9a1fd485314a8589750417a159aa"
+    "46b382bb846b5e6729ff740fad3123988b175499"
 )
 
 set(LEVYE_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(LEVYE_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
 
 set(LEVYE_WITH_IMGUI ON CACHE BOOL "" FORCE)
+set(LEVYE_WITH_IMGUI_DOCKING ON CACHE BOOL "" FORCE)
+set(LEVYE_WITH_IMGUI_DEMO ON CACHE BOOL "" FORCE)
+
 set(LEVYE_WITH_SERIALIZATION ON CACHE BOOL "" FORCE)
 set(LEVYE_WITH_ANIMATION OFF CACHE BOOL "" FORCE)
 set(LEVYE_WITH_PHYSICS OFF CACHE BOOL "" FORCE)
@@ -175,7 +178,10 @@ message(STATUS "Version:       ${PROJECT_VERSION}")
 message(STATUS "Configuration: ${CMAKE_BUILD_TYPE}")
 message(STATUS "Compiler:      ${CMAKE_CXX_COMPILER_ID}")
 message(STATUS "Architecture:  ${CMAKE_SYSTEM_PROCESSOR}")
+message(STATUS "LevyeKit pin:  ${FORGE_LEVYEKIT_COMMIT}")
 message(STATUS "ImGui:         ${LEVYE_WITH_IMGUI}")
+message(STATUS "ImGui docking: ${LEVYE_WITH_IMGUI_DOCKING}")
+message(STATUS "ImGui demo:    ${LEVYE_WITH_IMGUI_DEMO}")
 message(STATUS "Serialization: ${LEVYE_WITH_SERIALIZATION}")
 message(STATUS "Animation:     ${LEVYE_WITH_ANIMATION}")
 message(STATUS "Physics:       ${LEVYE_WITH_PHYSICS}")
@@ -223,6 +229,7 @@ add_library(
         Editor/Source/UI/MenuBar.cpp
         Editor/Source/UI/Toolbar.cpp
         Editor/Source/UI/StatusBar.cpp
+        Editor/Source/UI/EditorWorkspace.cpp
 
         Editor/Source/Panels/DiagnosticsPanel.cpp
         Editor/Source/Panels/PreferencesPanel.cpp

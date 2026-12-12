@@ -95,6 +95,44 @@ void EditorTheme::Apply() {
   colors[ImGuiCol_ResizeGrip] = RGB(0x5688C7, 0.2f);
   colors[ImGuiCol_ResizeGripHovered] = RGB(0x5688C7, 0.7f);
   colors[ImGuiCol_ResizeGripActive] = RGB(0x5688C7);
+
+#if defined(LEVYE_WITH_IMGUI_DOCKING)
+
+  ImGuiStyle &dockStyle = ImGui::GetStyle();
+
+  dockStyle.TabRounding = 3.0f;
+  dockStyle.TabBorderSize = 0.0f;
+  dockStyle.TabBarBorderSize = 1.0f;
+  dockStyle.DockingSeparatorSize = 2.0f;
+
+  ImVec4 *dockColors = dockStyle.Colors;
+
+  // Inactive tab
+  dockColors[ImGuiCol_Tab] = ImVec4(0.133f, 0.145f, 0.169f, 1.0f);
+
+  // Hovered tab
+  dockColors[ImGuiCol_TabHovered] = ImVec4(0.220f, 0.255f, 0.310f, 1.0f);
+
+  // Selected tab
+  dockColors[ImGuiCol_TabSelected] = ImVec4(0.173f, 0.188f, 0.220f, 1.0f);
+
+  // Selected tab accent
+  dockColors[ImGuiCol_TabSelectedOverline] =
+      ImVec4(0.337f, 0.533f, 0.780f, 1.0f);
+
+  // Unfocused tabs
+  dockColors[ImGuiCol_TabDimmed] = ImVec4(0.110f, 0.122f, 0.145f, 1.0f);
+
+  dockColors[ImGuiCol_TabDimmedSelected] = ImVec4(0.173f, 0.188f, 0.220f, 1.0f);
+
+  dockColors[ImGuiCol_TabDimmedSelectedOverline] =
+      ImVec4(0.235f, 0.255f, 0.294f, 1.0f);
+
+  dockColors[ImGuiCol_DockingPreview] = ImVec4(0.337f, 0.533f, 0.780f, 0.35f);
+
+  dockColors[ImGuiCol_DockingEmptyBg] = ImVec4(0.094f, 0.102f, 0.118f, 1.0f);
+
+#endif
 }
 
 } // namespace Forge

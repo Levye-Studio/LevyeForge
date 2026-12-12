@@ -35,7 +35,9 @@ void MenuBar::DrawFileMenu(EditorState &state) {
   }
   if (ImGui::MenuItem("Close Project", nullptr, false,
                       Forge::ProjectManager::HasOpenProject(state.project))) {
-    Forge::ProjectManager::Close(state.project);
+    if (!Forge::ProjectManager::Close(state.project)) {
+      Levye::Log::Warning("No active project to close.");
+    }
   }
   ImGui::Separator();
 
@@ -103,6 +105,16 @@ void MenuBar::DrawViewMenu(EditorState &state) {
 
   ImGui::MenuItem("Diagnostics", nullptr, &state.settings.showDiagnostics);
 
+#if defined(LEVYE_WITH_IMGUI_DOCKING)
+
+  ImGui::Separator();
+
+  if (ImGui::MenuItem("Reset Workspace Layout")) {
+    state.resetWorkspaceRequested = true;
+  }
+
+#endif
+
   ImGui::EndMenu();
 }
 
@@ -141,7 +153,15 @@ void MenuBar::DrawHelpMenu(EditorState &state) {
 
   ImGui::MenuItem("Documentation", nullptr, false, false);
 
+#if defined(LEVYE_WITH_IMGUI_DEMO)
+
+  ImGui::MenuItem("ImGui Demo", nullptr, &state.showImGuiDemo);
+
+#else
+
   ImGui::MenuItem("ImGui Demo", nullptr, false, false);
+
+#endif
 
   ImGui::Separator();
 

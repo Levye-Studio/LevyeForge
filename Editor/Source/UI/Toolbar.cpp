@@ -80,11 +80,15 @@ void Toolbar::Draw(EditorState &state) {
 
   ImGui::SetNextWindowSize(ImVec2(viewport->WorkSize.x, height));
 
-  constexpr ImGuiWindowFlags flags =
+  ImGuiWindowFlags flags =
       ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
       ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse |
       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse |
       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
+
+#if defined(LEVYE_WITH_IMGUI_DOCKING)
+  flags |= ImGuiWindowFlags_NoDocking;
+#endif
 
   ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.0f, 6.0f));
 
