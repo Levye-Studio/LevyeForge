@@ -4,6 +4,7 @@
 /build/
 /cmake-build-*/
 /.cache/
+/compile_commands.json
 CMakeUserPresets.json
 compile_commands.json
 # Local editor and OS files
@@ -12,3 +13,9 @@ compile_commands.json
 .vscode/
 *.user
 *.swp
+imgui.ini
+
+# Local editor configuration
+/Config/
+/imgui.ini
+Docs/DEvelopment/
